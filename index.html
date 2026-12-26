@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ABCs of Disability Planning: Find an Episode</title>
+<meta name="claude:search" content="A searchable episode library for the ABCs of Disability Planning podcast. Type a question or pick a topic to find episodes and listen on Spotify.">
+<style>
+:root{--brand:#14bed4;--navy:#0c2b4a;--bg:#f4fafb;--card:#fff;--ink:#0c2b4a;--mute:#4d6076;--line:#cfe3e8;--accent:#0c2b4a;--link:#08697a;--note:#e3f6f9}
+@media(prefers-color-scheme:dark){:root{--bg:#081d33;--card:#0f2a47;--ink:#eaf4f7;--mute:#a9bfd0;--line:#254766;--accent:#14bed4;--link:#4fd3e5;--note:#123a55}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 16px 60px}
+header{display:flex;align-items:center;gap:14px;padding-bottom:14px;border-bottom:4px solid var(--brand)}
+header img{width:80px;height:80px;border-radius:12px;background:#fff;flex:none}
+h1{font:700 1.5rem/1.2 system-ui,sans-serif;margin:0 0 4px}
+p{margin:0}.mute{color:var(--mute);font-size:.9rem}
+.note{background:var(--note);border-radius:8px;padding:10px 12px;margin:14px 0;font-size:.9rem}
+input{width:100%;box-sizing:border-box;font:inherit;font-size:1.05rem;padding:14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--brand);outline-offset:1px}
+#topics{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+button{font:inherit;font-size:.88rem;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+article{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:10px;padding:14px 16px;margin:10px 0}
+h2{font-size:1.05rem;line-height:1.35;margin:2px 0 6px}
+a{color:var(--link);font-weight:600}
+article a{display:inline-block;margin-top:8px}
+#more{display:block;margin:16px auto}
+</style></head><body><main>
+<header><img src="logo.png" alt="ABCs of Disability Planning compass logo" width="80" height="80">
+<div><h1>ABCs of Disability Planning</h1>
+<p class="mute">Find an episode, with Eric Jorgensen</p></div></header>
+<p class="note">The show ended in January 2025. Programs, rules and contacts change, so check anything important with a current source.</p>
+<input id="q" type="search" aria-label="Search episodes" placeholder="Try: my son is turning 18">
+<div id="topics"></div>
+<p class="mute" id="count" aria-live="polite">Loading…</p>
+<div id="list"></div>
+<button id="more" hidden>Show more</button>
+</main>
+<script src="search.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+let eps=[],topic=null,limit=15;
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;return n};
+function render(){
+  let r=search(eps,$("q").value);
+  if(topic) r=r.filter(e=>e.g.includes(topic));
+  $("count").textContent=r.length?`${r.length} episode${r.length>1?"s":""}`:"Nothing found. Try fewer or different words, or pick a topic.";
+  $("list").replaceChildren(...r.slice(0,limit).map(e=>{
+    const a=el("article");
+    const when=new Date(e.d+"T12:00").toLocaleDateString("en-US",{month:"long",year:"numeric"});
+    const l=el("a","Listen on Spotify →");l.href=e.u;l.target="_blank";l.rel="noopener";
+    a.append(el("p",when,"mute"),el("h2",e.t),el("p",e.s),l);
+    return a;
+  }));
+  $("more").hidden=r.length<=limit;
+}
+$("q").addEventListener("input",()=>{limit=15;render()});
+$("more").onclick=()=>{limit+=15;render()};
+fetch("episodes.json").then(r=>r.json()).then(d=>{
+  eps=d;
+  const MAIN=["Diagnosis","School","Turning 18 / adulthood","Money and benefits","Legal and estate","Caregiver support"];
+  const rest=[...new Set(d.flatMap(e=>e.g))].filter(n=>!MAIN.includes(n)).sort();
+  [...MAIN,...rest].forEach(name=>{
+    const b=el("button",name);b.hidden=!MAIN.includes(name);b.setAttribute("aria-pressed","false");
+    b.onclick=()=>{topic=topic===name?null:name;limit=15;
+      for(const x of $("topics").children)if(x.hasAttribute("aria-pressed"))x.setAttribute("aria-pressed",x.textContent===topic);render()};
+    $("topics").append(b);
+  });
+  const t=el("button","More topics +");t.setAttribute("aria-expanded","false");
+  t.onclick=()=>{const open=t.getAttribute("aria-expanded")!=="true";
+    t.setAttribute("aria-expanded",open);t.textContent=open?"Fewer topics −":"More topics +";
+    for(const x of $("topics").children)if(x!==t&&!MAIN.includes(x.textContent))x.hidden=!open&&x.textContent!==topic};
+  $("topics").append(t);
+  render();
+}).catch(()=>{$("count").textContent="The episode list didn't load."});
+</script></body></html>
